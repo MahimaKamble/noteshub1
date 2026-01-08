@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NotesHub | Login</title>
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#1e3c72,#2a5298);
+  font-family:Segoe UI,Arial;
+}
+.card{
+  background:white;
+  width:360px;
+  padding:30px;
+  border-radius:12px;
+  box-shadow:0 15px 40px rgba(0,0,0,0.3);
+}
+h2{
+  text-align:center;
+  margin-bottom:20px;
+  color:#2a5298;
+}
+input{
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:6px;
+  border:1px solid #ccc;
+}
+button{
+  width:100%;
+  padding:12px;
+  background:#2a5298;
+  color:white;
+  border:none;
+  border-radius:6px;
+  font-size:16px;
+  cursor:pointer;
+}
+button:hover{ background:#1e3c72; }
+p{text-align:center;margin-top:15px;}
+a{ color:#2a5298; text-decoration:none; }
+#msg{
+  text-align:center;
+  margin-top:10px;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>NotesHub Login</h2>
+
+  <!-- ✅ IDs added -->
+  <input id="email" type="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+
+  <!-- ✅ Button wired -->
+  <button type="button" onclick="login()">Login</button>
+
+  <p id="msg"></p>
+
+  <p>New user? <a href="register.html">Create an account</a></p>
+</div>
+
+<!-- 🔥 FIREBASE (COMPAT MODE) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDMLIyu2LjNxYcgi0IzA1uOOUgHBwxRJ8E",
+    authDomain: "noteshub-5a414.firebaseapp.com",
+    projectId: "noteshub-5a414",
+    messagingSenderId: "389380274422",
+    appId: "1:389380274422:web:0637314e8ea0a26d0594d7"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+
+  function login(){
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const msg = document.getElementById("msg");
+
+    if(!email || !password){
+      msg.innerText = "❌ Fill all fields";
+      msg.style.color = "red";
+      return;
+    }
+
+    auth.signInWithEmailAndPassword(email, password)
+      .then(() => {
+        msg.innerText = "✅ Login successful";
+        msg.style.color = "green";
+        setTimeout(() => {
+          window.location.href = "index.html";
+        }, 1000);
+      })
+      .catch(err => {
+        msg.innerText = err.message;
+        msg.style.color = "red";
+      });
+  }
+</script>
+
+</body>
+</html>

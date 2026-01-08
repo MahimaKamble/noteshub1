@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NotesHub | Admin Panel</title>
+
+<style>
+body{
+  font-family: Arial;
+  background:#f4f6f8;
+  margin:0;
+  padding:20px;
+}
+header{
+  background:#2c3e50;
+  color:white;
+  padding:15px;
+  margin-bottom:20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.card{
+  background:white;
+  padding:15px;
+  margin-bottom:15px;
+  border-radius:8px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+button{
+  padding:6px 12px;
+  border:none;
+  border-radius:4px;
+  cursor:pointer;
+  margin-right:10px;
+}
+.approve{ background:#27ae60; color:white; }
+.reject{ background:#e74c3c; color:white; }
+a{ text-decoration:none; color:#2980b9; }
+#loading{
+  font-size:16px;
+  color:#555;
+}
+#adminEmail{
+  font-size:14px;
+  opacity:0.9;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>🛠 NotesHub – Admin Panel</h2>
+  <div id="adminEmail"></div>
+</header>
+
+<p id="loading">Checking admin access...</p>
+<div id="pending"></div>
+
+<!-- 🔥 Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<script>
+/* =========================
+   🔹 FIREBASE CONFIG
+   ========================= */
+firebase.initializeApp({
+  apiKey: "AIzaSyDMLIyu2LjNxYcgi0IzA1uOOUgHBwxRJ8E",
+  authDomain: "noteshub-5a414.firebaseapp.com",
+  projectId: "noteshub-5a414"
+});
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const pendingDiv = document.getElementById("pending");
+const loadingText = document.getElementById("loading");
+const adminEmailDiv = document.getElementById("adminEmail");
+
+/* =========================
+   🔐 ADMIN AUTH CHECK
+   ========================= */
+auth.onAuthStateChanged(user => {
+
+  // ⏳ Wait until Firebase finishes auth check
+  if (user === null) {
+    return;
+  }
+
+  // ❌ Not admin
+  if (user.email !== "02fe23bci012@kletech.ac.in") {
+    alert("Access denied: Admin only");
+    window.location.href = "index.html";
+    return;
+  }
+
+  // ✅ Admin confirmed
+  adminEmailDiv.innerText = `Logged in as: ${user.email}`;
+  loadingText.style.display = "none";
+
+  loadPendingDocs();
+});
+
+/* =========================
+   📄 LOAD PENDING DOCUMENTS
+   ========================= */
+function loadPendingDocs(){
+  pendingDiv.innerHTML = "";
+
+  db.collection("documents")
+    .where("verified", "==", false)
+    .get()
+    .then(snapshot => {
+
+      if(snapshot.empty){
+        pendingDiv.innerHTML = "<p>No pending documents</p>";
+        return;
+      }
+
+      snapshot.forEach(doc => {
+        const d = doc.data();
+
+        pendingDiv.innerHTML += `
+          <div class="card">
+            <h4>${d.title}</h4>
+            <p>Uploaded by: ${d.uploadedBy}</p>
+
+            <a href="${d.fileLink}" target="_blank">
+              🔍 Preview Document
+            </a><br><br>
+
+            <button class="approve" onclick="approve('${doc.id}')">
+              Approve
+            </button>
+
+            <button class="reject" onclick="rejectDoc('${doc.id}')">
+              Reject
+            </button>
+          </div>
+        `;
+      });
+    });
+}
+
+/* =========================
+   ✅ APPROVE DOCUMENT
+   ========================= */
+function approve(docId){
+  db.collection("documents").doc(docId).update({
+    verified: true,
+    status: "approved"
+  }).then(() => {
+    alert("Document approved");
+    location.reload();
+  });
+}
+
+/* =========================
+   ❌ REJECT DOCUMENT
+   ========================= */
+function rejectDoc(docId){
+  db.collection("documents").doc(docId).delete().then(() => {
+    alert("Document rejected");
+    location.reload();
+  });
+}
+</script>
+
+</body>
+</html>

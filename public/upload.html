@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NotesHub | Upload Document</title>
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#f2f4f7;
+  font-family:Segoe UI,Arial;
+}
+.card{
+  background:white;
+  width:420px;
+  padding:30px;
+  border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.15);
+}
+h2{
+  text-align:center;
+  margin-bottom:20px;
+  color:#34495e;
+}
+input{
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:6px;
+  border:1px solid #ccc;
+}
+button{
+  width:100%;
+  padding:12px;
+  background:#8e44ad;
+  color:white;
+  border:none;
+  border-radius:6px;
+  font-size:16px;
+  cursor:pointer;
+}
+button:hover{ background:#6c3483; }
+.note{
+  margin-top:15px;
+  font-size:14px;
+  color:#555;
+  text-align:center;
+}
+#msg{
+  text-align:center;
+  margin-top:10px;
+  font-weight:600;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>Upload Document</h2>
+
+  <input id="title" type="text" placeholder="Document Title">
+  <input id="file" type="file" accept=".pdf,.doc,.docx">
+
+  <button type="button" onclick="submitDoc()">Submit for Verification</button>
+  <p id="msg"></p>
+
+  <div class="note">
+    📌 Uploaded documents will be reviewed by admin  
+    <br>Only approved documents will be visible to users
+  </div>
+</div>
+
+<!-- 🔹 Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+<!-- 🔹 Firebase (COMPAT) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<script>
+/* =========================
+   🔹 SUPABASE CONFIG
+   ========================= */
+const supabaseUrl = "https://YOUR_PROJECT_ID.supabase.co";
+const supabaseKey = "YOUR_PUBLIC_ANON_KEY";
+const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+/* =========================
+   🔹 FIREBASE CONFIG
+   ========================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyDMLIyu2LjNxYcgi0IzA1uOOUgHBwxRJ8E",
+  authDomain: "noteshub-5a414.firebaseapp.com",
+  projectId: "noteshub-5a414",
+  messagingSenderId: "389380274422",
+  appId: "1:389380274422:web:0637314e8ea0a26d0594d7"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+/* =========================
+   🔹 UPLOAD FUNCTION
+   ========================= */
+async function submitDoc(){
+  const title = document.getElementById("title").value;
+  const fileInput = document.getElementById("file");
+  const msg = document.getElementById("msg");
+
+  if(!title || fileInput.files.length === 0){
+    msg.innerText = "❌ Enter title and select a file";
+    msg.style.color = "red";
+    return;
+  }
+
+  const user = auth.currentUser;
+  if(!user){
+    alert("Please login first");
+    window.location.href = "login.html";
+    return;
+  }
+
+  const file = fileInput.files[0];
+  const filePath = `pending/${Date.now()}_${file.name}`;
+
+  msg.innerText = "Uploading...";
+  msg.style.color = "#555";
+
+  // 🔹 Upload to Supabase (PRIVATE)
+  const { error } = await supabase
+    .storage
+    .from("documents")
+    .upload(filePath, file);
+
+  if(error){
+    msg.innerText = error.message;
+    msg.style.color = "red";
+    return;
+  }
+
+  // 🔹 Save metadata to Firebase
+  await db.collection("documents").add({
+    title: title,
+    fileName: file.name,
+    fileType: file.type,
+    fileSize: file.size,
+    filePath: filePath,     // Supabase path
+    uploadedBy: user.email,
+    verified: false,
+    status: "pending",
+    uploadedAt: new Date()
+  });
+
+  msg.innerText = "✅ Uploaded for verification";
+  msg.style.color = "green";
+
+  document.getElementById("title").value = "";
+  fileInput.value = "";
+}
+</script>
+
+</body>
+</html>
